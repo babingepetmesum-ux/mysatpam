@@ -1967,7 +1967,7 @@ async function fetchExplorerContractLogs(readContract, topic0, topic1, options =
           break;
         }
       }
-      if (pageOk) return parsedIdx;
+      if (pageOk && (parsedIdx.length > 0 || startFromBlock > 0)) return parsedIdx;
     } catch (_) {}
   }
 
@@ -2336,14 +2336,16 @@ function updatePendingOwnerBanner() {
 
 async function syncFromSmartContract(notify = false, syncAll = false) {
   if (SHIDOGUARD_CONTRACT_ADDRESS === ethers.ZeroAddress) return;
+  const isAdminViewOpen = () => Boolean($('viewAdmin') && !$('viewAdmin').classList.contains('hidden'));
+  const isOwnerViewOpen = () => Boolean($('viewOwner') && !$('viewOwner').classList.contains('hidden'));
   const desiredTargetId =
     activeGuardSession?.compId ||
-    (!$('viewAdmin').classList.contains('hidden') ? db.activeAdminCompanyId : null) ||
+    (isAdminViewOpen() ? db.activeAdminCompanyId : null) ||
     lockedTenant?.id ||
     null;
   const desiredDeep = Boolean(
     (activeGuardSession && activeGuardSession.compId === desiredTargetId) ||
-    (!$('viewAdmin').classList.contains('hidden') && db.activeAdminCompanyId === desiredTargetId)
+    (isAdminViewOpen() && db.activeAdminCompanyId === desiredTargetId)
   );
   const desiredSyncKey = desiredTargetId ? `${desiredTargetId}:${desiredDeep ? 'deep' : 'header'}` : null;
   if (activeSyncPromise) {
@@ -2358,7 +2360,7 @@ async function syncFromSmartContract(notify = false, syncAll = false) {
     const readContract = getContract(prov);
 
     try {
-      const isOwnerView = !$('viewOwner').classList.contains('hidden');
+      const isOwnerView = isOwnerViewOpen();
       const isOwnerConnected = isConnectedPlatformOwner();
       const allowGlobalDirectory = Boolean(isOwnerConnected && (syncAll || isOwnerView));
 
@@ -2403,13 +2405,13 @@ async function syncFromSmartContract(notify = false, syncAll = false) {
       const curBlock = timeEngine.lastBlockNumber ?? await prov.getBlockNumber().catch(() => null);
       const targetId =
         activeGuardSession?.compId ||
-        (!$('viewAdmin').classList.contains('hidden') ? db.activeAdminCompanyId : null) ||
+        (isAdminViewOpen() ? db.activeAdminCompanyId : null) ||
         lockedTenant?.id ||
         null;
       const isAuthedDeepTarget = Boolean(
         targetId && (
           (activeGuardSession && activeGuardSession.compId === targetId) ||
-          (!$('viewAdmin').classList.contains('hidden') && db.activeAdminCompanyId === targetId)
+          (isAdminViewOpen() && db.activeAdminCompanyId === targetId)
         )
       );
       activeSyncTargetId = targetId ? `${targetId}:${isAuthedDeepTarget ? 'deep' : 'header'}` : null;
